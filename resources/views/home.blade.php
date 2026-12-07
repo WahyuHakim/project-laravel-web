@@ -130,20 +130,19 @@
                     <a href="#" class="hover:text-brand-600 transition flex items-center gap-1.5 p-2 rounded-full hover:bg-brand-50">
                         <i class="fa-solid fa-mobile-screen text-emerald-500"></i> Unduh App
                     </a>
-                    <a href="{{ url('/pesanan') }} class="hover:text-brand-600 transition p-2">Pesanan</a>
+                    <a href="{{ route('orders.index') }}" class="hover:text-brand-600 transition p-2">Pesanan</a>
                 </div>
 
                 <!-- Tombol Aksi -->
-<div class="flex items-center gap-3">
-    <a href="{{ url('/login') }}" class="hidden sm:block px-5 py-2.5 rounded-full text-slate-700 font-bold hover:bg-slate-100 transition text-sm">
-        Sign In
-    </a>
-    <a href="{{ url('/register') }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-500/30 transition-all hover:-translate-y-0.5">
-        Daftar
-    </a>
-</div>
+                <x-account-menu />
         </nav>
     </div>
+
+    @if (session('status'))
+        <div role="status" class="fixed left-1/2 top-24 z-40 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-2xl border border-emerald-200 bg-white/95 px-5 py-3 text-center text-sm font-bold text-emerald-700 shadow-lg backdrop-blur">
+            {{ session('status') }}
+        </div>
+    @endif
 
     <!-- ========================================================================= -->
     <!-- 2. HERO SECTION DENGAN GAMBAR MELENGKUNG & GLOSSY SEARCH CARD             -->
@@ -214,7 +213,7 @@
                         </div>
                         <div class="flex-1">
                             <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Destinasi / Hotel</label>
-                            <input type="text" placeholder="Mau ke mana?" value="Bali, Indonesia" class="w-full bg-transparent border-none outline-none text-slate-900 font-extrabold text-sm sm:text-base placeholder-slate-400">
+                            <input type="text" name="location" placeholder="Mau ke mana?" value="{{ request('location') }}" class="w-full bg-transparent border-none outline-none text-slate-900 font-extrabold text-sm sm:text-base placeholder-slate-400">
                         </div>
                     </div>
 
@@ -224,10 +223,8 @@
                             <i class="fa-regular fa-calendar-days text-lg"></i>
                         </div>
                         <div class="flex-1 overflow-hidden">
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Tanggal Inap</label>
-                            <div class="text-slate-900 font-extrabold text-sm sm:text-base truncate">
-                                12 Okt - 13 Okt (1 mlm)
-                            </div>
+                            <label for="trip-date" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Tanggal Perjalanan</label>
+                            <input id="trip-date" type="date" name="date" value="{{ request('date') }}" class="w-full bg-transparent border-none outline-none text-slate-900 font-extrabold text-sm sm:text-base">
                         </div>
                     </div>
 
@@ -237,11 +234,8 @@
                             <i class="fa-solid fa-user-group text-sm"></i>
                         </div>
                         <div class="flex-1">
-                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Kapasitas</label>
-                            <div class="text-slate-900 font-extrabold text-sm sm:text-base whitespace-nowrap flex items-center justify-between">
-                                <span>2 Tamu, 1 Kmr</span>
-                                <i class="fa-solid fa-angle-down text-xs text-slate-400"></i>
-                            </div>
+                            <label for="trip-guests" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">Tamu / Kapasitas</label>
+                            <input id="trip-guests" type="number" name="guests" min="1" value="{{ request('guests', 2) }}" class="w-full bg-transparent border-none outline-none text-slate-900 font-extrabold text-sm sm:text-base">
                         </div>
                     </div>
 
@@ -399,89 +393,30 @@
     <!-- ========================================================================= -->
     <!-- 5. KATALOG TIKET PESAWAT (Rounded Clean UI)                               -->
     <!-- ========================================================================= -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
+    <section
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-16"
+        data-flight-routes
+        data-destinations-url="{{ route('api.trips.flight-destinations') }}"
+        data-flights-url="{{ route('api.trips.index') }}"
+    >
         <div class="mb-6">
             <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rute Terbang Favorit ✈️</h2>
+            <p id="flight-route-status" class="mt-2 text-sm text-slate-500" role="status" aria-live="polite">
+                Memuat pilihan destinasi penerbangan...
+            </p>
         </div>
 
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
-            <button class="px-5 py-2.5 rounded-full bg-brand-600 text-white text-sm font-bold shadow-md shadow-brand-500/30 whitespace-nowrap">Domestik</button>
-            <button class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-bold whitespace-nowrap transition">Singapura</button>
-            <button class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-bold whitespace-nowrap transition">Malaysia</button>
-            <button class="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-bold whitespace-nowrap transition">Jepang</button>
-        </div>
+        <div
+            id="flight-destination-tabs"
+            class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4"
+            aria-label="Pilih destinasi penerbangan"
+        ></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            <!-- Rute 1 -->
-            <div class="glass-card rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition duration-300">
-                <div class="relative h-40 overflow-hidden m-2 rounded-[1.5rem]">
-                    <img src="https://img.cnt.traveloka.com/tvlk/image/imageResource/2025/03/17/1742182911182-4271e8ef8476f3a5d672d36cb68c0d85.jpeg?tr=q-75" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-                    <span class="absolute bottom-3 left-3 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Sekali Jalan</span>
-                </div>
-                <div class="p-4 pt-2">
-                    <h3 class="font-black text-slate-800 text-sm">Jakarta (CGK) <i class="fa-solid fa-arrow-right text-xs mx-1 text-slate-400"></i> Yogyakarta (YIA)</h3>
-                    <p class="text-xs text-slate-500 mt-1 font-medium"><i class="fa-regular fa-calendar mr-1"></i> 22 Okt 2026</p>
-                    <div class="mt-4 flex items-center justify-between">
-                        <span class="text-xs text-slate-400 font-bold">Mulai</span>
-                        <span class="text-brand-accent font-black text-lg">Rp 684.400</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Rute 2 -->
-            <div class="glass-card rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition duration-300">
-                <div class="relative h-40 overflow-hidden m-2 rounded-[1.5rem]">
-                    <img src="https://img.cnt.traveloka.com/tvlk/image/imageResource/2024/06/24/1719219766281-3379704fe1a541197c597457608a3365.jpeg?tr=q-75" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-                    <span class="absolute bottom-3 left-3 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Sekali Jalan</span>
-                </div>
-                <div class="p-4 pt-2">
-                    <h3 class="font-black text-slate-800 text-sm">Jakarta (CGK) <i class="fa-solid fa-arrow-right text-xs mx-1 text-slate-400"></i> Surabaya (SUB)</h3>
-                    <p class="text-xs text-slate-500 mt-1 font-medium"><i class="fa-regular fa-calendar mr-1"></i> 25 Okt 2026</p>
-                    <div class="mt-4 flex items-center justify-between">
-                        <span class="text-xs text-slate-400 font-bold">Mulai</span>
-                        <span class="text-brand-accent font-black text-lg">Rp 876.800</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Rute 3 -->
-            <div class="glass-card rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition duration-300">
-                <div class="relative h-40 overflow-hidden m-2 rounded-[1.5rem]">
-                    <img src="https://img.cnt.traveloka.com/tvlk/image/imageResource/2024/08/21/1724222591331-ecaaf4eaa667de76ee8a1acd5f81113e.jpeg?tr=q-75" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-                    <span class="absolute bottom-3 left-3 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Sekali Jalan</span>
-                </div>
-                <div class="p-4 pt-2">
-                    <h3 class="font-black text-slate-800 text-sm">Jakarta (CGK) <i class="fa-solid fa-arrow-right text-xs mx-1 text-slate-400"></i> Lombok (LOP)</h3>
-                    <p class="text-xs text-slate-500 mt-1 font-medium"><i class="fa-regular fa-calendar mr-1"></i> 13 Okt 2026</p>
-                    <div class="mt-4 flex items-center justify-between">
-                        <span class="text-xs text-slate-400 font-bold">Mulai</span>
-                        <span class="text-brand-accent font-black text-lg">Rp 1.213.200</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Rute 4 -->
-            <div class="glass-card rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition duration-300">
-                <div class="relative h-40 overflow-hidden m-2 rounded-[1.5rem]">
-                    <img src="https://img.cnt.traveloka.com/tvlk/image/imageResource/2024/06/24/1719218779617-3f0ae6b59dd5dd5186f4b177af52d230.jpeg?tr=q-75" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
-                    <span class="absolute bottom-3 left-3 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Sekali Jalan</span>
-                </div>
-                <div class="p-4 pt-2">
-                    <h3 class="font-black text-slate-800 text-sm">Jakarta (CGK) <i class="fa-solid fa-arrow-right text-xs mx-1 text-slate-400"></i> Bali (DPS)</h3>
-                    <p class="text-xs text-slate-500 mt-1 font-medium"><i class="fa-regular fa-calendar mr-1"></i> 13 Okt 2026</p>
-                    <div class="mt-4 flex items-center justify-between">
-                        <span class="text-xs text-slate-400 font-bold">Mulai</span>
-                        <span class="text-brand-accent font-black text-lg">Rp 1.240.900</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
+        <div
+            id="flight-route-results"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+            aria-live="polite"
+        ></div>
     </section>
 
 <!-- ========================================================================= -->
@@ -827,6 +762,196 @@
                 navbar.classList.remove('rounded-none', 'bg-white/90', 'backdrop-blur-md', 'shadow-sm', 'border-b', 'border-slate-200');
             }
         });
+    </script>
+
+    <script>
+        (() => {
+            const section = document.querySelector('[data-flight-routes]');
+            if (!section) return;
+
+            const tabs = document.getElementById('flight-destination-tabs');
+            const results = document.getElementById('flight-route-results');
+            const status = document.getElementById('flight-route-status');
+            const activeClass = 'px-5 py-2.5 rounded-full bg-brand-600 text-white text-sm font-bold shadow-md shadow-brand-500/30 whitespace-nowrap transition';
+            const inactiveClass = 'px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-bold whitespace-nowrap transition';
+            let availableDestinations = [];
+            let flightRequest = 0;
+
+            const showMessage = (message) => {
+                results.replaceChildren();
+                const element = document.createElement('p');
+                element.className = 'col-span-full rounded-2xl border border-slate-200 bg-white/80 px-5 py-6 text-center text-sm font-medium text-slate-500';
+                element.textContent = message;
+                results.append(element);
+            };
+
+            const formatDeparture = (value) => {
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return 'Waktu keberangkatan tidak tersedia';
+                return new Intl.DateTimeFormat('id-ID', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                }).format(date);
+            };
+
+            const createFlightCard = (flight) => {
+                const card = document.createElement('article');
+                card.className = 'glass-card rounded-[2rem] overflow-hidden group hover:-translate-y-1 transition duration-300';
+
+                const imageWrapper = document.createElement('div');
+                imageWrapper.className = 'relative h-40 overflow-hidden m-2 rounded-[1.5rem] bg-gradient-to-br from-sky-400 to-blue-700';
+                const image = document.createElement('img');
+                image.src = 'https://img.cnt.traveloka.com/tvlk/image/imageResource/2025/03/17/1742182911182-4271e8ef8476f3a5d672d36cb68c0d85.jpeg?tr=q-75';
+                image.alt = 'Ilustrasi penerbangan';
+                image.loading = 'lazy';
+                image.className = 'w-full h-full object-cover group-hover:scale-110 transition duration-700';
+                imageWrapper.append(image);
+
+                const overlay = document.createElement('div');
+                overlay.className = 'absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent';
+                imageWrapper.append(overlay);
+
+                const badge = document.createElement('span');
+                badge.className = 'absolute bottom-3 left-3 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase';
+                badge.textContent = flight.name || 'Penerbangan';
+                imageWrapper.append(badge);
+                card.append(imageWrapper);
+
+                const content = document.createElement('div');
+                content.className = 'p-4 pt-2';
+
+                const route = document.createElement('h3');
+                route.className = 'font-black text-slate-800 text-sm';
+                route.textContent = `${flight.origin} → ${flight.destination}`;
+                content.append(route);
+
+                const code = flight.details && flight.details.code ? ` · ${flight.details.code}` : '';
+                const departure = document.createElement('p');
+                departure.className = 'text-xs text-slate-500 mt-1 font-medium';
+                departure.textContent = `${formatDeparture(flight.departure_at)}${code}`;
+                content.append(departure);
+
+                const priceRow = document.createElement('div');
+                priceRow.className = 'mt-4 flex items-center justify-between gap-2';
+
+                const seats = document.createElement('span');
+                seats.className = 'text-xs text-slate-400 font-bold';
+                seats.textContent = `${flight.capacity} kursi tersedia`;
+                priceRow.append(seats);
+
+                const price = document.createElement('span');
+                price.className = 'text-brand-accent font-black text-lg text-right';
+                price.textContent = new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    maximumFractionDigits: 0,
+                }).format(Number(flight.price));
+                priceRow.append(price);
+                content.append(priceRow);
+                card.append(content);
+
+                return card;
+            };
+
+            const renderTabs = (destinations, selectedDestination) => {
+                tabs.replaceChildren();
+                destinations.forEach((destination) => {
+                    const button = document.createElement('button');
+                    const isActive = destination === selectedDestination;
+                    button.type = 'button';
+                    button.className = isActive ? activeClass : inactiveClass;
+                    button.textContent = destination;
+                    button.setAttribute('aria-pressed', String(isActive));
+                    button.addEventListener('click', () => loadFlights(destination, true));
+                    tabs.append(button);
+                });
+            };
+
+            const loadFlights = async (destination, updateUrl) => {
+                renderTabs(availableDestinations, destination);
+                status.textContent = `Memuat penerbangan ke ${destination}...`;
+                results.replaceChildren();
+
+                if (updateUrl) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('flight_destination', destination);
+                    window.history.replaceState({}, '', url);
+                }
+
+                const requestId = ++flightRequest;
+                const query = new URLSearchParams({
+                    category: 'pesawat',
+                    destination,
+                    destination_exact: '1',
+                    available: '1',
+                    per_page: '50',
+                });
+
+                try {
+                    const response = await fetch(`${section.dataset.flightsUrl}?${query}`, {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error('Flight request failed');
+
+                    const payload = await response.json();
+                    if (requestId !== flightRequest) return;
+                    if (!Array.isArray(payload.data)) throw new Error('Invalid flight response');
+
+                    status.textContent = '';
+                    if (payload.data.length === 0) {
+                        showMessage('Tidak ada penerbangan tersedia untuk destinasi ini.');
+                        return;
+                    }
+
+                    payload.data.forEach((flight) => results.append(createFlightCard(flight)));
+                } catch {
+                    if (requestId !== flightRequest) return;
+                    status.textContent = 'Gagal memuat penerbangan. Periksa koneksi lalu coba lagi.';
+                    showMessage('Data penerbangan belum dapat dimuat.');
+                    const retry = document.createElement('button');
+                    retry.type = 'button';
+                    retry.className = 'mt-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700';
+                    retry.textContent = 'Coba lagi';
+                    retry.addEventListener('click', () => loadFlights(destination, false));
+                    results.lastElementChild.append(retry);
+                }
+            };
+
+            const loadDestinations = async () => {
+                try {
+                    const response = await fetch(section.dataset.destinationsUrl, {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error('Destination request failed');
+
+                    const payload = await response.json();
+                    if (!Array.isArray(payload.data)) throw new Error('Invalid destination response');
+                    availableDestinations = payload.data;
+
+                    if (availableDestinations.length === 0) {
+                        status.textContent = '';
+                        showMessage('Belum ada data rute penerbangan.');
+                        return;
+                    }
+
+                    const requestedDestination = new URLSearchParams(window.location.search).get('flight_destination');
+                    const selectedDestination = requestedDestination || availableDestinations[0];
+                    renderTabs(availableDestinations, selectedDestination);
+                    await loadFlights(selectedDestination, !requestedDestination);
+                } catch {
+                    status.textContent = 'Gagal memuat destinasi penerbangan. Periksa koneksi lalu coba lagi.';
+                    showMessage('Pilihan destinasi belum dapat dimuat.');
+                    const retry = document.createElement('button');
+                    retry.type = 'button';
+                    retry.className = 'mt-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700';
+                    retry.textContent = 'Coba lagi';
+                    retry.addEventListener('click', loadDestinations);
+                    results.lastElementChild.append(retry);
+                }
+            };
+
+            loadDestinations();
+        })();
     </script>
 
 </body>

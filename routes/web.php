@@ -1,5 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\TripController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\UserProfileController;
+use App\Http\Middleware\EnsureCustomer;
+use App\Http\Middleware\EnsureTripAdministrator;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 $services = [
@@ -23,14 +31,12 @@ $services = [
         'availability_label' => 'Kamar tersedia',
         'availability_unit' => 'kamar',
         'fields' => [
+            ['key' => 'lokasi', 'label' => 'Lokasi'],
             ['key' => 'tipe_kamar', 'label' => 'Tipe kamar'],
+            ['key' => 'maks_tamu', 'label' => 'Maks. tamu'],
             ['key' => 'fasilitas', 'label' => 'Fasilitas'],
         ],
-        'items' => [
-            ['id' => 1, 'nama_hotel' => 'Samudra Bali Resort', 'tipe_kamar' => 'Deluxe Ocean View', 'fasilitas' => 'Sarapan, Wi-Fi, kolam renang', 'harga_per_malam' => 1250000, 'stok_kamar' => 8],
-            ['id' => 2, 'nama_hotel' => 'Kota Senja Boutique Hotel', 'tipe_kamar' => 'Deluxe City Room', 'fasilitas' => 'Wi-Fi, AC, layanan kamar', 'harga_per_malam' => 785000, 'stok_kamar' => 12],
-            ['id' => 3, 'nama_hotel' => 'Paviliun Padi Ubud', 'tipe_kamar' => 'Garden Suite', 'fasilitas' => 'Sarapan, balkon, akses taman', 'harga_per_malam' => 980000, 'stok_kamar' => 5],
-        ],
+        'items' => [],
     ],
     'pesawat' => [
         'name' => 'Pesawat',
@@ -56,11 +62,7 @@ $services = [
             ['key' => 'bandara_tujuan', 'label' => 'Ke'],
             ['key' => 'waktu_berangkat', 'label' => 'Berangkat'],
         ],
-        'items' => [
-            ['id' => 1, 'maskapai' => 'Nusantara Air', 'kode_penerbangan' => 'NA 412', 'bandara_asal' => 'Jakarta (CGK)', 'bandara_tujuan' => 'Denpasar (DPS)', 'waktu_berangkat' => '20 Nov 2026, 07.15 WIB', 'harga' => 1290000, 'stok_kursi' => 18],
-            ['id' => 2, 'maskapai' => 'Langit Biru Airways', 'kode_penerbangan' => 'LB 208', 'bandara_asal' => 'Jakarta (CGK)', 'bandara_tujuan' => 'Yogyakarta (YIA)', 'waktu_berangkat' => '21 Nov 2026, 09.30 WIB', 'harga' => 785000, 'stok_kursi' => 24],
-            ['id' => 3, 'maskapai' => 'Nusantara Air', 'kode_penerbangan' => 'NA 731', 'bandara_asal' => 'Surabaya (SUB)', 'bandara_tujuan' => 'Lombok (LOP)', 'waktu_berangkat' => '22 Nov 2026, 13.45 WIB', 'harga' => 940000, 'stok_kursi' => 11],
-        ],
+        'items' => [],
     ],
     'kereta-api' => [
         'name' => 'Kereta Api',
@@ -86,11 +88,7 @@ $services = [
             ['key' => 'stasiun_tujuan', 'label' => 'Ke'],
             ['key' => 'waktu_berangkat', 'label' => 'Berangkat'],
         ],
-        'items' => [
-            ['id' => 1, 'nama_kereta' => 'Argo Parahyangan', 'stasiun_asal' => 'Gambir (GMR)', 'stasiun_tujuan' => 'Bandung (BD)', 'waktu_berangkat' => '20 Nov 2026, 08.10 WIB', 'harga' => 185000, 'stok_kursi' => 32],
-            ['id' => 2, 'nama_kereta' => 'Taksaka', 'stasiun_asal' => 'Gambir (GMR)', 'stasiun_tujuan' => 'Yogyakarta (YK)', 'waktu_berangkat' => '21 Nov 2026, 20.45 WIB', 'harga' => 460000, 'stok_kursi' => 17],
-            ['id' => 3, 'nama_kereta' => 'Sancaka', 'stasiun_asal' => 'Surabaya Gubeng (SGU)', 'stasiun_tujuan' => 'Yogyakarta (YK)', 'waktu_berangkat' => '22 Nov 2026, 07.00 WIB', 'harga' => 235000, 'stok_kursi' => 26],
-        ],
+        'items' => [],
     ],
     'bus-travel' => [
         'name' => 'Bus & Travel',
@@ -116,11 +114,7 @@ $services = [
             ['key' => 'terminal_tujuan', 'label' => 'Ke'],
             ['key' => 'waktu_berangkat', 'label' => 'Berangkat'],
         ],
-        'items' => [
-            ['id' => 1, 'nama_po' => 'Maju Lancar Executive', 'terminal_asal' => 'Pulo Gebang, Jakarta', 'terminal_tujuan' => 'Terminal Giwangan, Yogyakarta', 'waktu_berangkat' => '20 Nov 2026, 18.00 WIB', 'harga' => 275000, 'stok_kursi' => 14],
-            ['id' => 2, 'nama_po' => 'Sinar Pagi Premium', 'terminal_asal' => 'Leuwipanjang, Bandung', 'terminal_tujuan' => 'Tirtonadi, Solo', 'waktu_berangkat' => '21 Nov 2026, 20.15 WIB', 'harga' => 230000, 'stok_kursi' => 9],
-            ['id' => 3, 'nama_po' => 'Lintas Nusa Shuttle', 'terminal_asal' => 'Arjosari, Malang', 'terminal_tujuan' => 'Purabaya, Surabaya', 'waktu_berangkat' => '22 Nov 2026, 10.30 WIB', 'harga' => 95000, 'stok_kursi' => 20],
-        ],
+        'items' => [],
     ],
     'antar-bandara' => [
         'name' => 'Antar Bandara',
@@ -147,11 +141,7 @@ $services = [
             ['key' => 'lokasi_tujuan', 'label' => 'Tujuan'],
             ['key' => 'waktu_penjemputan', 'label' => 'Waktu jemput'],
         ],
-        'items' => [
-            ['id' => 1, 'nama_layanan' => 'Transfer Bandara Ngurah Rai', 'bandara' => 'I Gusti Ngurah Rai (DPS)', 'lokasi_jemput' => 'Area kedatangan domestik', 'lokasi_tujuan' => 'Seminyak, Bali', 'jenis_kendaraan' => 'MPV Premium', 'waktu_penjemputan' => '20 Nov 2026, 10.00 WITA', 'harga' => 225000, 'kapasitas' => 5],
-            ['id' => 2, 'nama_layanan' => 'Transfer Bandara Soekarno-Hatta', 'bandara' => 'Soekarno-Hatta (CGK)', 'lokasi_jemput' => 'Terminal 3, pintu 4', 'lokasi_tujuan' => 'Menteng, Jakarta', 'jenis_kendaraan' => 'City Car', 'waktu_penjemputan' => '21 Nov 2026, 14.30 WIB', 'harga' => 185000, 'kapasitas' => 3],
-            ['id' => 3, 'nama_layanan' => 'Transfer Bandara Yogyakarta', 'bandara' => 'Yogyakarta International (YIA)', 'lokasi_jemput' => 'Area penjemputan utama', 'lokasi_tujuan' => 'Pusat Kota Yogyakarta', 'jenis_kendaraan' => 'Van Keluarga', 'waktu_penjemputan' => '22 Nov 2026, 09.00 WIB', 'harga' => 210000, 'kapasitas' => 7],
-        ],
+        'items' => [],
     ],
     'atraksi' => [
         'name' => 'Atraksi',
@@ -177,11 +167,7 @@ $services = [
             ['key' => 'deskripsi', 'label' => 'Tentang atraksi'],
             ['key' => 'tanggal_operasional', 'label' => 'Tanggal operasional'],
         ],
-        'items' => [
-            ['id' => 1, 'nama_atraksi' => 'Waterbom Bali', 'lokasi' => 'Kuta, Bali', 'deskripsi' => 'Taman air untuk liburan seru bersama keluarga.', 'harga_tiket' => 325000, 'stok_tiket' => 120, 'tanggal_operasional' => 'Setiap hari'],
-            ['id' => 2, 'nama_atraksi' => 'Jelajah Candi Borobudur', 'lokasi' => 'Magelang, Jawa Tengah', 'deskripsi' => 'Nikmati warisan budaya dan suasana matahari terbit.', 'harga_tiket' => 50000, 'stok_tiket' => 85, 'tanggal_operasional' => '20-30 Nov 2026'],
-            ['id' => 3, 'nama_atraksi' => 'Bali Safari & Marine Park', 'lokasi' => 'Gianyar, Bali', 'deskripsi' => 'Pengalaman mengenal satwa dan alam untuk semua usia.', 'harga_tiket' => 150000, 'stok_tiket' => 64, 'tanggal_operasional' => 'Setiap hari'],
-        ],
+        'items' => [],
     ],
 ];
 
@@ -195,10 +181,11 @@ $orderPreview = [
 
 Route::get('/', function () {
     return view('home');
-});
+})->name('home');
 
 Route::get('/layanan/{service}', function (string $service) use ($services, $orderPreview) {
     abort_unless(isset($services[$service]), 404);
+    $services[$service]['items'] = app(TripController::class)->serviceItems($service);
 
     return view('service', [
         'service' => $services[$service],
@@ -208,30 +195,62 @@ Route::get('/layanan/{service}', function (string $service) use ($services, $ord
     ]);
 })->name('services.show');
 
-Route::get('/search', function () {
-    return view('search-results');
+Route::prefix('api/trips')->name('api.trips.')->group(function () {
+    Route::get('/', [TripController::class, 'index'])->name('index');
+    Route::get('/flight-destinations', [TripController::class, 'flightDestinations'])->name('flight-destinations');
+    Route::get('/{category}/{id}', [TripController::class, 'show'])->whereNumber('id')->name('show');
+
+    Route::middleware(EnsureTripAdministrator::class)->group(function () {
+        Route::post('/{category}', [TripController::class, 'store'])->name('store');
+        Route::put('/{category}/{id}', [TripController::class, 'update'])->whereNumber('id')->name('update');
+        Route::delete('/{category}/{id}', [TripController::class, 'destroy'])->whereNumber('id')->name('destroy');
+    });
 });
+
+Route::get('/search', function (Request $request) use ($services) {
+    $response = app(TripController::class)->index($request);
+    $results = $response->getData(true);
+
+    return response()->view('search-results', [
+        'trips' => $results['data'] ?? [],
+        'total' => $results['total'] ?? 0,
+        'filters' => $request->query(),
+        'services' => $services,
+        'errorMessage' => $results['message'] ?? null,
+    ], $response->getStatusCode());
+})->name('trips.search');
 
 Route::get('/login', function () {
     return view('login');
-});
+})->name('login');
+
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
 
 Route::get('/register', function () {
     return view('register');
-});
+})->name('register');
+
+Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
 
 Route::get('/detail', function () {
     return view('detail');
 });
 
-Route::get('/checkout', function () {
-    return view('checkout');
-});
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+Route::post('/checkout/continue', [CheckoutController::class, 'continueAsGuest'])->name('checkout.continue');
+Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
 
-Route::get('/success', function () {
-    return view('success');
-});
-
-Route::get('/pesanan', function () {
-    return view('pesanan');
+Route::middleware(['auth', EnsureCustomer::class])->group(function () {
+    Route::post('/checkout/pay', [CheckoutController::class, 'pay'])->name('checkout.pay');
+    Route::get('/success/{pesanan}', [CheckoutController::class, 'success'])->whereNumber('pesanan')->name('checkout.success');
+    Route::get('/profil', [UserProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profil/edit', [UserProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [UserProfileController::class, 'update'])->name('profile.update');
+    Route::get('/pengaturan-akun', [UserProfileController::class, 'settings'])->name('account.settings');
+    Route::put('/pengaturan-akun/password', [UserProfileController::class, 'updatePassword'])->name('account.password.update');
+    Route::get('/pesanan', [UserProfileController::class, 'orders'])->name('orders.index');
 });
