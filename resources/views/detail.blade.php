@@ -56,8 +56,9 @@
             <a href="{{ url('/') }}" class="flex items-center gap-2.5">
                 <span class="text-2xl font-black text-slate-900 tracking-tight">JalanYuk<span class="text-brand-500">.</span></span>
             </a>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
                 <a href="{{ url('/search') }}" class="px-4 py-2 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 transition"><i class="fa-solid fa-arrow-left mr-2"></i>Kembali ke Pencarian</a>
+                <x-account-menu />
             </div>
         </div>
     </div>
@@ -81,7 +82,7 @@
                     <p class="text-[11px] font-bold text-slate-400 uppercase">Mulai dari</p>
                     <p class="text-2xl font-black text-brand-accent">Rp 436.513 <span class="text-sm font-normal text-slate-500">/malam</span></p>
                 </div>
-                <a href="#rooms" class="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pilih Kamar</a>
+                <a href="{{ route('services.show', ['service' => 'hotel']) }}#pilihan" class="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pilih Kamar</a>
             </div>
         </div>
 
@@ -242,7 +243,7 @@
                                     <p class="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Termasuk Pajak & Biaya</p>
                                 </div>
                                 <!-- Arahkan ke halaman Checkout -->
-                                <a href="{{ url('/checkout') }}" class="block text-center md:inline-block px-8 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pesan Sekarang</a>
+                                <a href="{{ route('services.show', ['service' => 'hotel']) }}#pilihan" class="block text-center md:inline-block px-8 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pilih kamar tersedia</a>
                             </div>
                         </div>
                     </div>
@@ -275,7 +276,7 @@
                                     <p class="text-2xl font-black text-brand-accent">Rp 612.000</p>
                                     <p class="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Termasuk Pajak & Biaya</p>
                                 </div>
-                                <a href="{{ url('/checkout') }}" class="block text-center md:inline-block px-8 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pesan Sekarang</a>
+                                <a href="{{ route('services.show', ['service' => 'hotel']) }}#pilihan" class="block text-center md:inline-block px-8 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Pilih kamar tersedia</a>
                             </div>
                         </div>
                     </div>

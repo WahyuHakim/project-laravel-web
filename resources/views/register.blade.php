@@ -73,14 +73,25 @@
 
         <!-- Form Card Glassmorphism -->
         <div class="glass-card rounded-[2.5rem] p-8">
-            <form action="#" method="POST" class="space-y-5">
+            <form action="{{ route('register.store') }}" method="POST" class="space-y-5">
+                @csrf
+
+                @if ($errors->any())
+                    <div class="text-sm font-bold text-red-600" role="alert">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 
                 <!-- Nama Lengkap -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Nama Lengkap</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-user text-slate-400"></i>
-                        <input type="text" placeholder="John Doe" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="text" name="nama" value="{{ old('nama') }}" placeholder="John Doe" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
@@ -89,7 +100,7 @@
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Email</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-envelope text-slate-400"></i>
-                        <input type="email" placeholder="nama@email.com" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
@@ -98,7 +109,7 @@
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Password</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-lock text-slate-400"></i>
-                        <input type="password" placeholder="Minimal 8 karakter" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="password" name="password" placeholder="Minimal 8 karakter" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
@@ -107,13 +118,13 @@
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Konfirmasi Password</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-circle-check text-slate-400"></i>
-                        <input type="password" placeholder="Ulangi password" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="password" name="password_confirmation" placeholder="Ulangi password" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
                 <!-- Persetujuan -->
                 <div class="flex items-start gap-2 text-xs font-bold text-slate-500 pt-1">
-                    <input type="checkbox" required class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500 cursor-pointer">
+                    <input type="checkbox" name="terms" value="1" @checked(old('terms')) required class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500 cursor-pointer">
                     <label class="leading-relaxed cursor-pointer">
                         Saya setuju dengan <a href="#" class="text-brand-600 hover:underline">Syarat & Ketentuan</a> serta <a href="#" class="text-brand-600 hover:underline">Kebijakan Privasi</a> JalanYuk.
                     </label>
