@@ -194,6 +194,24 @@
                                     Kamar tidak tersedia
                                 </span>
                             @endif
+                        @elseif ($serviceSlug === 'pesawat')
+                            @if ($item['tersedia'])
+                                <a href="{{ route('checkout', ['flight_id' => $item['id'], 'passengers' => 1]) }}" class="relative mt-5 block rounded-2xl bg-brand-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-brand-700">
+                                    Pesan Sekarang
+                                </a>
+                            @else
+                                <span class="relative mt-5 block rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-400">
+                                    Kursi tidak tersedia
+                                </span>
+                            @endif
+                        @elseif ($item['tersedia'])
+                            <a href="{{ route('checkout', ['service_category' => $serviceSlug, 'trip_id' => $item['id'], 'quantity' => 1]) }}" class="relative mt-5 block rounded-2xl bg-brand-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-brand-700">
+                                Pesan Sekarang
+                            </a>
+                        @else
+                            <span class="relative mt-5 block rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-400">
+                                Tidak tersedia
+                            </span>
                         @endif
                     </article>
                 @empty

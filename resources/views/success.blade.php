@@ -63,32 +63,39 @@
             <div class="bg-white/60 backdrop-blur border border-slate-200 rounded-[1.5rem] p-5 mb-8 text-left">
                 <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-200 border-dashed">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Kode Pesanan</span>
-                    <span class="font-mono font-black text-brand-600">JY-{{ $detail?->layanan_type === 'tiket_pesawat' ? 'FLT' : 'HTL' }}-{{ str_pad((string) $order->id, 6, '0', STR_PAD_LEFT) }}</span>
+                    <span class="font-mono font-black text-brand-600">{{ $order->kode_booking ?? 'JY-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT) }}</span>
                 </div>
 
-                @if ($detail?->layanan_type === 'tiket_pesawat' && $flight)
+                @if ($detail)
                     <div class="mb-3 pb-3 border-b border-slate-200 border-dashed">
-                        <p class="text-sm font-black text-slate-900">{{ $flight->maskapai }} · {{ $flight->kode_penerbangan }}</p>
-                        <p class="mt-1 text-xs font-medium text-slate-600">{{ $flight->bandara_asal }} → {{ $flight->bandara_tujuan }}</p>
-                        <p class="mt-1 text-xs font-medium text-slate-500">
-                            {{ $flight->waktu_berangkat?->format('d M Y, H.i') }} · {{ $detail->kuantitas }} penumpang
-                        </p>
-                    </div>
-                @elseif ($detail?->layanan_type === 'tiket_pesawat')
-                    <div class="mb-3 pb-3 border-b border-slate-200 border-dashed">
-                        <p class="text-sm font-black text-slate-900">{{ $detail->layanan_nama }}</p>
-                        <p class="mt-1 text-xs font-medium text-slate-500">{{ $detail->kuantitas }} penumpang</p>
-                    </div>
-                @elseif ($detail)
-                    <div class="mb-3 pb-3 border-b border-slate-200 border-dashed">
-                        <p class="text-sm font-black text-slate-900">{{ $detail->layanan_nama }}</p>
-                        <p class="mt-1 text-xs font-medium text-slate-500">
-                            {{ $detail->tanggal_check_in?->format('d M Y') }} - {{ $detail->tanggal_check_out?->format('d M Y') }}
-                            · {{ $detail->jumlah_tamu }} tamu
-                        </p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-brand-700">{{ $detail->rincian_layanan['kategori'] ?? str_replace('_', ' ', $detail->layanan_type) }}</p>
+                        <p class="mt-1 text-sm font-black text-slate-900">{{ $detail->layanan_nama }}</p>
+                        <p class="mt-1 text-xs font-medium text-slate-500">{{ $detail->kuantitas }} {{ match ($detail->layanan_type) {
+                                'kamar_hotel' => 'malam',
+                                'atraksi_wisata' => 'tiket',
+                                default => 'penumpang',
+                            } }}</p>
+                        @if ($detail->layanan_type === 'kamar_hotel')
+                            <p class="mt-1 text-xs font-medium text-slate-500">
+                                {{ $detail->tanggal_check_in?->format('d M Y') }} - {{ $detail->tanggal_check_out?->format('d M Y') }}
+                                · {{ $detail->jumlah_tamu }} tamu
+                            </p>
+                        @elseif (is_array($detail->rincian_layanan))
+                            @foreach ($detail->rincian_layanan as $key => $value)
+                                @continue(in_array($key, ['kategori', 'nama_layanan', 'harga_satuan', 'kuantitas'], true) || $value === null || $value === '')
+                                <p class="mt-1 text-xs font-medium text-slate-500">
+                                    {{ ucwords(str_replace('_', ' ', $key)) }}:
+                                    {{ is_array($value) ? implode(', ', $value) : $value }}
+                                </p>
+                            @endforeach
+                        @endif
                     </div>
                 @endif
 
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-500">Status pesanan</span>
+                    <span class="text-xs font-black text-amber-700">{{ str_replace('_', ' ', $order->status_pesanan) }}</span>
+                </div>
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-bold text-slate-500">Total Pembayaran</span>
                     <span class="text-sm font-black text-slate-800">Rp {{ number_format((float) $order->total_harga, 0, ',', '.') }}</span>

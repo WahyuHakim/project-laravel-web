@@ -12,18 +12,20 @@ class AtraksiWisata extends Model
         'nama_atraksi',
         'lokasi',
         'deskripsi',
+        'tanggal_mulai',
+        'tanggal_selesai',
         'harga_tiket',
         'stok_tiket',
-        'tanggal_operasional'
+        'tersedia',
     ];
 
-    protected $casts = [
-        'harga_tiket' => 'decimal:2',
-        'tanggal_operasional' => 'date',
-    ];
-
-    public function detailPesanan()
+    protected function casts(): array
     {
-        return $this->morphMany(DetailPesanan::class, 'layanan');
+        return [
+            'tanggal_mulai' => 'date',
+            'tanggal_selesai' => 'date',
+            'harga_tiket' => 'decimal:2',
+            'tersedia' => 'boolean',
+        ];
     }
 }

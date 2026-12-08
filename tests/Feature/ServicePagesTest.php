@@ -95,6 +95,78 @@ class ServicePagesTest extends TestCase
             ->assertSee('Belum tersedia');
     }
 
+    public function test_non_hotel_service_cards_link_to_the_matching_database_checkout(): void
+    {
+        $flight = TiketPesawat::query()->create([
+            'maskapai' => 'Pesawat Checkout',
+            'kode_penerbangan' => 'PC01',
+            'bandara_asal' => 'CGK',
+            'bandara_tujuan' => 'DPS',
+            'waktu_berangkat' => now()->addDays(3),
+            'harga' => 750000,
+            'stok_kursi' => 4,
+            'tersedia' => true,
+        ]);
+        $train = TiketKereta::query()->create([
+            'nama_kereta' => 'Kereta Checkout',
+            'stasiun_asal' => 'Gambir',
+            'stasiun_tujuan' => 'Bandung',
+            'waktu_berangkat' => now()->addDays(3),
+            'harga' => 150000,
+            'stok_kursi' => 5,
+            'tersedia' => true,
+        ]);
+        $bus = TiketBus::query()->create([
+            'nama_po' => 'Bus Checkout',
+            'terminal_asal' => 'Jakarta',
+            'terminal_tujuan' => 'Bandung',
+            'waktu_berangkat' => now()->addDays(3),
+            'harga' => 100000,
+            'stok_kursi' => 5,
+            'tersedia' => true,
+        ]);
+        $transfer = LayananAntarBandara::query()->create([
+            'nama_layanan' => 'Transfer Checkout',
+            'bandara' => 'CGK',
+            'lokasi_jemput' => 'Terminal 3',
+            'lokasi_tujuan' => 'Jakarta',
+            'jenis_kendaraan' => 'MPV',
+            'waktu_penjemputan' => now()->addDays(3),
+            'harga' => 250000,
+            'kapasitas' => 5,
+            'tersedia' => true,
+        ]);
+        $attraction = AtraksiWisata::query()->create([
+            'nama_atraksi' => 'Atraksi Checkout',
+            'lokasi' => 'Magelang',
+            'deskripsi' => 'Tiket masuk',
+            'harga_tiket' => 50000,
+            'stok_tiket' => 10,
+            'tersedia' => true,
+        ]);
+
+        $this->get(route('services.show', ['service' => 'pesawat']))
+            ->assertOk()
+            ->assertSee(route('checkout', ['flight_id' => $flight->id, 'passengers' => 1]))
+            ->assertSee('Pesan Sekarang');
+
+        foreach ([
+            'kereta-api' => $train,
+            'bus-travel' => $bus,
+            'antar-bandara' => $transfer,
+            'atraksi' => $attraction,
+        ] as $category => $service) {
+            $this->get(route('services.show', ['service' => $category]))
+                ->assertOk()
+                ->assertSee(route('checkout', [
+                    'service_category' => $category,
+                    'trip_id' => $service->id,
+                    'quantity' => 1,
+                ]))
+                ->assertSee('Pesan Sekarang');
+        }
+    }
+
     public function test_available_hotel_rooms_link_to_checkout_but_sold_out_rooms_do_not(): void
     {
         $availableRoom = KamarHotel::query()->create([

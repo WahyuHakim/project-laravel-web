@@ -84,7 +84,7 @@ class UserProfileController extends Controller
     public function orders(Request $request): View
     {
         $orders = $request->user()->pesanan()
-            ->withCount('details')
+            ->with(['details', 'payments'])
             ->latest('tanggal_pesan')
             ->get();
 

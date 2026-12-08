@@ -38,18 +38,40 @@
         @else
             <div class="space-y-4">
                 @foreach ($orders as $order)
+                    @php
+                        $detail = $order->details->first();
+                        $serviceDetails = $detail?->rincian_layanan ?? [];
+                        $journeyDate = $serviceDetails['waktu_berangkat']
+                            ?? $serviceDetails['waktu_penjemputan']
+                            ?? $serviceDetails['tanggal_kunjungan']
+                            ?? $detail?->tanggal_check_in?->format('Y-m-d');
+                        $payment = $order->payments->first();
+                    @endphp
                     <article class="glass-card rounded-[1.75rem] p-5 sm:p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Pesanan #{{ $order->id }}</p>
-                                <p class="mt-1 font-bold text-slate-800">{{ $order->tanggal_pesan?->format('d/m/Y, H:i') ?? $order->created_at?->format('d/m/Y, H:i') }}</p>
-                                <p class="mt-1 text-xs font-medium text-slate-500">{{ $order->details_count }} item</p>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ $serviceDetails['kategori'] ?? ($detail ? str_replace('_', ' ', $detail->layanan_type) : 'Pesanan') }}</p>
+                                <p class="mt-1 font-black text-slate-900">{{ $detail?->layanan_nama ?? 'Detail layanan tidak tersedia' }}</p>
+                                <p class="mt-1 text-xs font-medium text-slate-500">
+                                    Kode booking: {{ $order->kode_booking ?? 'JY-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT) }}
+                                </p>
+                                <p class="mt-1 text-xs font-medium text-slate-500">
+                                    Dipesan {{ $order->tanggal_pesan?->format('d/m/Y, H:i') ?? $order->created_at?->format('d/m/Y, H:i') }}
+                                    @if ($journeyDate)
+                                        · Perjalanan {{ \Illuminate\Support\Carbon::parse($journeyDate)->format('d/m/Y, H:i') }}
+                                    @endif
+                                </p>
                             </div>
                             <span class="inline-flex w-fit rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold capitalize text-brand-700">{{ str_replace(['_', '-'], ' ', $order->status_pesanan) }}</span>
                         </div>
                         <div class="mt-4 flex items-end justify-between border-t border-slate-200 pt-4">
                             <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total pesanan</p>
                             <p class="text-lg font-black text-slate-900">Rp {{ number_format((float) $order->total_harga, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                            <span class="text-xs font-bold text-slate-500">Pembayaran: {{ $payment?->status_bayar ?? 'Belum ada' }}</span>
+                            <a href="{{ route('checkout.success', ['pesanan' => $order->id]) }}" class="rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-700">Lihat Detail</a>
                         </div>
                     </article>
                 @endforeach

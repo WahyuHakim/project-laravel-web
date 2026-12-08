@@ -195,10 +195,27 @@
                                             Kursi tidak tersedia
                                         </span>
                                     @endif
-                                @else
-                                    <a href="{{ route('api.trips.show', ['category' => $trip['category'], 'id' => $trip['id']]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
-                                        Lihat Detail
+                                @elseif ($trip['category'] === 'hotel' && $trip['available'])
+                                    <a href="{{ route('checkout', ['room_id' => $trip['id'], 'guests' => $filters['guests'] ?? 1]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+                                        Pilih kamar
                                     </a>
+                                @elseif ($trip['category'] === 'hotel')
+                                    <span class="px-6 py-2.5 rounded-full bg-slate-200 text-slate-500 font-bold text-sm">
+                                        Kamar tidak tersedia
+                                    </span>
+                                @elseif ($trip['available'])
+                                    <a href="{{ route('checkout', [
+                                        'service_category' => $trip['category'],
+                                        'trip_id' => $trip['id'],
+                                        'quantity' => $filters['guests'] ?? 1,
+                                        'visit_date' => $trip['category'] === 'atraksi' ? ($filters['date'] ?? '') : null,
+                                    ]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+                                        Pesan Sekarang
+                                    </a>
+                                @else
+                                    <span class="px-6 py-2.5 rounded-full bg-slate-200 text-slate-500 font-bold text-sm">
+                                        Tidak tersedia
+                                    </span>
                                 @endif
                             </div>
                         </div>

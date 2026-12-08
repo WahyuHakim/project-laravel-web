@@ -236,7 +236,7 @@ class TripManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Belum ada perjalanan yang sesuai dengan pencarian.');
 
-        KamarHotel::query()->create([
+        $hotel = KamarHotel::query()->create([
             'nama_hotel' => 'Hotel Hasil Pencarian',
             'tipe_kamar' => 'Deluxe',
             'harga_per_malam' => 500000,
@@ -259,6 +259,7 @@ class TripManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Hotel Hasil Pencarian')
             ->assertSee('Rp 500.000')
+            ->assertSee(route('checkout', ['room_id' => $hotel->id, 'guests' => 2]))
             ->assertSee('Ditemukan 1 pilihan')
             ->assertDontSee('Hotel Lokasi Lain')
             ->assertDontSee('Choice Stay Hotel Denpasar');

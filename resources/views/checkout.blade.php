@@ -104,7 +104,7 @@
             method="POST"
             class="grid grid-cols-1 lg:grid-cols-3 gap-8"
             data-booking-type="{{ $bookingType }}"
-            data-unit-price-cents="{{ (int) round((float) ($bookingType === 'flight' ? $flight->harga : $room->harga_per_malam) * 100) }}"
+            data-unit-price-cents="{{ (int) round((float) ($bookingType === 'flight' ? $flight->harga : ($bookingType === 'hotel' ? $room->harga_per_malam : $trip->{$serviceDefinition['price']})) * 100) }}"
             data-service-fee-cents="{{ (int) round($serviceFee * 100) }}"
             data-discount-percent="{{ $coupon?->diskon_persen ?? 0 }}"
             data-discount-max-cents="{{ $coupon ? (int) round((float) $coupon->maksimal_diskon * 100) : 0 }}"
@@ -113,8 +113,11 @@
             <input type="hidden" name="checkout_token" value="{{ $state['checkout_token'] }}">
             @if ($bookingType === 'flight')
                 <input type="hidden" name="flight_id" value="{{ $state['flight_id'] }}">
-            @else
+            @elseif ($bookingType === 'hotel')
                 <input type="hidden" name="room_id" value="{{ $state['room_id'] }}">
+            @else
+                <input type="hidden" name="service_category" value="{{ $tripCategory }}">
+                <input type="hidden" name="trip_id" value="{{ $state['trip_id'] }}">
             @endif
 
             <div class="lg:col-span-2 space-y-6">
@@ -174,7 +177,7 @@
                             <input id="passenger-count" type="number" name="passengers" min="1" max="{{ min(100, (int) $flight->stok_kursi) }}" value="{{ $state['passengers'] }}" required class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none">
                         </label>
                         <p class="mt-2 text-xs font-medium text-slate-500">{{ $flight->stok_kursi }} kursi tersedia.</p>
-                    @else
+                    @elseif ($bookingType === 'hotel')
                         <h2 class="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
                             <i class="fa-solid fa-bed text-brand-500"></i> Detail Pesanan
                         </h2>
@@ -204,8 +207,83 @@
                                 <input type="number" name="guests" min="1" max="100" value="{{ $state['guests'] }}" required class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none">
                             </label>
                         </div>
+                    @else
+                        <h2 class="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
+                            <i class="fa-solid {{ $tripCategory === 'kereta-api' ? 'fa-train' : ($tripCategory === 'bus-travel' ? 'fa-bus' : ($tripCategory === 'antar-bandara' ? 'fa-van-shuttle' : 'fa-ticket')) }} text-brand-500"></i>
+                            Detail {{ $serviceDefinition['label'] }}
+                        </h2>
+                        <div class="mb-6 flex items-center gap-4 border-b border-slate-200 pb-5">
+                            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-2xl text-brand-600">
+                                <i class="fa-solid {{ $tripCategory === 'kereta-api' ? 'fa-train' : ($tripCategory === 'bus-travel' ? 'fa-bus' : ($tripCategory === 'antar-bandara' ? 'fa-van-shuttle' : 'fa-ticket')) }}"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-black text-slate-900">{{ $trip->{$serviceDefinition['name']} }}</h3>
+                                @if ($tripCategory === 'bus-travel')
+                                    <p class="mt-1 text-sm font-bold text-slate-500">Operator Bus / Travel</p>
+                                @elseif ($tripCategory === 'antar-bandara')
+                                    <p class="mt-1 text-sm font-bold text-slate-500">{{ $trip->jenis_kendaraan }} · {{ $trip->bandara }}</p>
+                                @elseif ($tripCategory === 'atraksi')
+                                    <p class="mt-1 text-sm font-bold text-slate-500">{{ $trip->lokasi }}</p>
+                                @endif
+                                <p class="mt-1 text-xs font-medium text-slate-500">Rp {{ number_format((float) $trip->{$serviceDefinition['price']}, 0, ',', '.') }} / {{ $tripCategory === 'atraksi' ? 'tiket' : 'orang' }}</p>
+                            </div>
+                        </div>
+                        @if ($tripCategory === 'atraksi')
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="rounded-2xl bg-white/70 p-4">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi wisata</p>
+                                    <p class="mt-1 font-black text-slate-900">{{ $trip->lokasi }}</p>
+                                </div>
+                                <div class="rounded-2xl bg-white/70 p-4">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Jenis tiket</p>
+                                    <p class="mt-1 font-black text-slate-900">Tiket masuk</p>
+                                    <p class="mt-1 text-xs text-slate-500">Jenis tiket mengikuti data harga yang tersedia.</p>
+                                </div>
+                            </div>
+                        @elseif ($tripCategory === 'antar-bandara')
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi penjemputan</p><p class="mt-1 font-black text-slate-900">{{ $trip->lokasi_jemput }}</p></div>
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tujuan</p><p class="mt-1 font-black text-slate-900">{{ $trip->lokasi_tujuan }}</p></div>
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Waktu penjemputan</p><p class="mt-1 font-black text-slate-900">{{ $trip->waktu_penjemputan?->format('d M Y, H.i') }}</p></div>
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Jenis kendaraan</p><p class="mt-1 font-black text-slate-900">{{ $trip->jenis_kendaraan }}</p></div>
+                            </div>
+                        @else
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ $tripCategory === 'kereta-api' ? 'Stasiun keberangkatan' : 'Titik keberangkatan' }}</p><p class="mt-1 font-black text-slate-900">{{ $trip->{$serviceDefinition['origin']} }}</p></div>
+                                <div class="rounded-2xl bg-white/70 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tujuan</p><p class="mt-1 font-black text-slate-900">{{ $trip->{$serviceDefinition['destination']} }}</p></div>
+                                <div class="rounded-2xl bg-white/70 p-4 sm:col-span-2"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tanggal dan waktu keberangkatan</p><p class="mt-1 font-black text-slate-900">{{ $trip->{$serviceDefinition['schedule']}?->format('d M Y, H.i') }}</p></div>
+                            </div>
+                        @endif
+                        @if ($tripCategory === 'atraksi')
+                            <label class="mt-5 block max-w-xs">
+                                <span class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Tanggal kunjungan</span>
+                                <input id="visit-date" type="date" name="visit_date" min="{{ $minimumVisitDate }}" @if ($maximumVisitDate) max="{{ $maximumVisitDate }}" @endif value="{{ $state['visit_date'] }}" required class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none">
+                            </label>
+                        @endif
+                        <label class="mt-5 block max-w-xs">
+                            <span class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ $serviceDefinition['quantity_label'] }}</span>
+                            <input id="service-count" type="number" name="quantity" min="1" max="{{ min(100, (int) $trip->{$serviceDefinition['capacity']}) }}" value="{{ $state['quantity'] }}" required class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none">
+                        </label>
+                        <p class="mt-2 text-xs font-medium text-slate-500">{{ $trip->{$serviceDefinition['capacity']} }} {{ $tripCategory === 'atraksi' ? 'tiket' : 'kapasitas / kursi' }} tersedia.</p>
                     @endif
                 </section>
+
+                @if (in_array($bookingType, ['flight', 'kereta-api', 'bus-travel'], true))
+                    <section class="glass-card rounded-[2rem] p-6 sm:p-8">
+                        <h2 class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-id-card text-brand-500"></i> Data Penumpang
+                        </h2>
+                        <p class="mb-4 text-sm text-slate-500">Isi nama sesuai identitas setiap penumpang.</p>
+                        <div id="passenger-fields" class="grid gap-4 sm:grid-cols-2">
+                            @foreach ($state['passenger_names'] as $index => $passengerName)
+                                <label class="block">
+                                    <span class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Penumpang {{ $index + 1 }}</span>
+                                    <input type="text" name="passenger_names[]" value="{{ $passengerName }}" required maxlength="255" class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none">
+                                </label>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
 
                 <section class="glass-card rounded-[2rem] p-6 sm:p-8">
                     @if ($bookingType === 'flight')
@@ -214,7 +292,7 @@
                         </h2>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2" for="special-request-note">Catatan untuk penerbangan</label>
                         <textarea id="special-request-note" name="special_request_note" rows="3" maxlength="1000" placeholder="Tulis kebutuhan khusus penumpang jika ada..." class="glass-input w-full rounded-2xl p-4 text-sm font-bold text-slate-900 placeholder-slate-400 outline-none resize-none">{{ $state['special_request_note'] }}</textarea>
-                    @else
+                    @elseif ($bookingType === 'hotel')
                         <h2 class="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
                             <i class="fa-solid fa-bell-concierge text-brand-500"></i> Permintaan Khusus (Opsional)
                         </h2>
@@ -283,7 +361,7 @@
                                 <span class="text-slate-500">Penumpang</span>
                                 <span id="summary-passengers" class="font-bold text-slate-800">{{ $state['passengers'] }}</span>
                             </div>
-                        @else
+                        @elseif ($bookingType === 'hotel')
                             <h3 class="font-black text-slate-900 mb-4 text-lg">Detail Pesanan</h3>
                             <div class="flex gap-4 mb-4 pb-4 border-b border-slate-200">
                                 <div class="w-20 h-20 rounded-[1rem] bg-brand-50 flex items-center justify-center text-2xl text-brand-600">
@@ -305,6 +383,22 @@
                                     <p id="summary-check-out" class="font-bold text-slate-800">{{ $state['check_out'] ?: 'Pilih tanggal' }}</p>
                                 </div>
                             </div>
+                        @else
+                            <h3 class="font-black text-slate-900 mb-4 text-lg">Detail {{ $serviceDefinition['label'] }}</h3>
+                            <div class="mb-4 border-b border-slate-200 pb-4">
+                                <h4 class="font-black text-slate-900 text-sm">{{ $trip->{$serviceDefinition['name']} }}</h4>
+                                @if ($tripCategory === 'atraksi')
+                                    <p class="mt-1 text-xs font-bold text-slate-700">{{ $trip->lokasi }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Tanggal: <span id="summary-visit-date">{{ $state['visit_date'] ?: 'Pilih tanggal' }}</span></p>
+                                @else
+                                    <p class="mt-1 text-xs font-bold text-slate-700">{{ $trip->{$serviceDefinition['origin']} }} → {{ $trip->{$serviceDefinition['destination']} }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ $trip->{$serviceDefinition['schedule']}?->format('d M Y, H.i') }}</p>
+                                @endif
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-500">{{ $serviceDefinition['quantity_label'] }}</span>
+                                <span id="summary-service-quantity" class="font-bold text-slate-800">{{ $state['quantity'] }}</span>
+                            </div>
                         @endif
                     </section>
 
@@ -317,12 +411,19 @@
                                     <span>Harga tiket per orang</span>
                                     <span>Rp {{ number_format((float) $flight->harga, 0, ',', '.') }}</span>
                                 </div>
+                            @elseif ($bookingType !== 'hotel')
+                                <div class="flex justify-between gap-3">
+                                    <span>Harga per {{ $tripCategory === 'atraksi' ? 'tiket' : 'orang' }}</span>
+                                    <span>Rp {{ number_format((float) $trip->{$serviceDefinition['price']}, 0, ',', '.') }}</span>
+                                </div>
                             @endif
                             <div class="flex justify-between gap-3">
                                 @if ($bookingType === 'flight')
                                     <span>Subtotal tiket (<span id="summary-quantity">{{ $state['passengers'] }}</span> penumpang)</span>
-                                @else
+                                @elseif ($bookingType === 'hotel')
                                     <span>Harga kamar (<span id="summary-nights">{{ $quote['nights'] ?? 0 }}</span> malam)</span>
+                                @else
+                                    <span>Subtotal (<span id="summary-quantity">{{ $state['quantity'] }}</span> {{ strtolower($serviceDefinition['quantity_label']) }})</span>
                                 @endif
                                 <span id="summary-subtotal">{{ $quote ? 'Rp '.number_format((float) $quote['subtotal'], 0, ',', '.') : 'Pilih tanggal' }}</span>
                             </div>
@@ -387,17 +488,41 @@
                 discountMaxCents
             );
 
-            if (bookingType === 'flight') {
-                const passengers = document.getElementById('passenger-count');
-                const updateFlightSummary = () => {
-                    const count = Number(passengers.value);
-                    document.getElementById('summary-passengers').textContent = String(count || 0);
+            if (bookingType !== 'hotel') {
+                const quantityInput = document.getElementById(bookingType === 'flight' ? 'passenger-count' : 'service-count');
+                const passengerFields = document.getElementById('passenger-fields');
+                const updateSummary = () => {
+                    const count = Number(quantityInput.value);
                     document.getElementById('summary-quantity').textContent = String(count || 0);
+                    const passengerSummary = document.getElementById('summary-passengers');
+                    if (passengerSummary) passengerSummary.textContent = String(count || 0);
+                    const serviceQuantitySummary = document.getElementById('summary-service-quantity');
+                    if (serviceQuantitySummary) serviceQuantitySummary.textContent = String(count || 0);
 
-                    if (!Number.isInteger(count) || count < 1 || count > Number(passengers.max)) {
-                        document.getElementById('summary-subtotal').textContent = 'Periksa jumlah penumpang';
+                    if (passengerFields && Number.isInteger(count) && count >= 0 && count <= 100) {
+                        while (passengerFields.children.length > count) passengerFields.lastElementChild.remove();
+                        while (passengerFields.children.length < count) {
+                            const index = passengerFields.children.length + 1;
+                            const label = document.createElement('label');
+                            label.className = 'block';
+                            const caption = document.createElement('span');
+                            caption.className = 'mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500';
+                            caption.textContent = `Penumpang ${index}`;
+                            const input = document.createElement('input');
+                            input.type = 'text';
+                            input.name = 'passenger_names[]';
+                            input.required = true;
+                            input.maxLength = 255;
+                            input.className = 'glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none';
+                            label.append(caption, input);
+                            passengerFields.append(label);
+                        }
+                    }
+
+                    if (!Number.isInteger(count) || count < 1 || count > Number(quantityInput.max)) {
+                        document.getElementById('summary-subtotal').textContent = 'Periksa jumlah';
                         document.getElementById('summary-discount').textContent = 'Rp 0';
-                        document.getElementById('summary-total').textContent = 'Periksa jumlah penumpang';
+                        document.getElementById('summary-total').textContent = 'Periksa jumlah';
                         return;
                     }
 
@@ -412,8 +537,14 @@
                     );
                 };
 
-                passengers.addEventListener('input', updateFlightSummary);
-                updateFlightSummary();
+                quantityInput.addEventListener('input', updateSummary);
+                updateSummary();
+                const visitDate = document.getElementById('visit-date');
+                if (visitDate) {
+                    visitDate.addEventListener('change', () => {
+                        document.getElementById('summary-visit-date').textContent = visitDate.value || 'Pilih tanggal';
+                    });
+                }
                 return;
             }
 

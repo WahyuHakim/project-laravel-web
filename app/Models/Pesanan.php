@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pesanan extends Model
 {
@@ -10,38 +12,43 @@ class Pesanan extends Model
 
     protected $fillable = [
         'user_id',
-        'total_harga',
         'kupon_id',
+        'checkout_token',
+        'kode_booking',
+        'total_harga',
+        'biaya_layanan',
+        'diskon_harga',
         'status_pesanan',
-        'tanggal_pesan'
+        'tanggal_pesan',
     ];
 
-    protected $casts = [
-        'tanggal_pesan' => 'datetime',
-        'total_harga' => 'decimal:2',
-    ];
-
-    // Pesanan dimiliki oleh satu user
-    public function user()
+    protected function casts(): array
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return [
+            'tanggal_pesan' => 'datetime',
+            'total_harga' => 'decimal:2',
+            'biaya_layanan' => 'decimal:2',
+            'diskon_harga' => 'decimal:2',
+        ];
     }
 
-    // Pesanan menggunakan satu kupon
-    public function kupon()
+    public function details(): HasMany
     {
-        return $this->belongsTo(KuponPromo::class, 'kupon_id');
+        return $this->hasMany(DetailPesanan::class, 'pesanan_id');
     }
 
-    // Pesanan memiliki banyak pembayaran
-    public function pembayaran()
+    public function payments(): HasMany
     {
         return $this->hasMany(Pembayaran::class, 'pesanan_id');
     }
 
-    // Pesanan memiliki banyak detail
-    public function detailPesanan()
+    public function user(): BelongsTo
     {
-        return $this->hasMany(DetailPesanan::class, 'pesanan_id');
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(KuponPromo::class, 'kupon_id');
     }
 }
