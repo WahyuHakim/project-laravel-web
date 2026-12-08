@@ -73,14 +73,29 @@
 
         <!-- Form Card Glassmorphism -->
         <div class="glass-card rounded-[2.5rem] p-8">
-            <form action="#" method="POST" class="space-y-5">
+            @if (session('status'))
+                <p class="mb-5 text-sm font-bold text-emerald-700" role="status">{{ session('status') }}</p>
+            @endif
+
+            <form action="{{ route('login.store') }}" method="POST" class="space-y-5">
+                @csrf
+
+                @if ($errors->any())
+                    <div class="text-sm font-bold text-red-600" role="alert">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 
                 <!-- Email -->
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Email</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-envelope text-slate-400"></i>
-                        <input type="email" placeholder="nama@email.com" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
@@ -89,14 +104,14 @@
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Password</label>
                     <div class="glass-input rounded-2xl px-4 py-3 flex items-center gap-3">
                         <i class="fa-regular fa-lock text-slate-400"></i>
-                        <input type="password" placeholder="••••••••" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
+                        <input type="password" name="password" placeholder="••••••••" required class="w-full bg-transparent border-none outline-none text-slate-900 font-bold text-sm placeholder-slate-400">
                     </div>
                 </div>
 
                 <!-- Remember & Lupa Password -->
                 <div class="flex items-center justify-between text-xs font-bold">
                     <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
-                        <input type="checkbox" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+                        <input type="checkbox" name="remember" value="1" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
                         Ingat saya
                     </label>
                     <a href="#" class="text-brand-600 hover:underline">Lupa password?</a>
@@ -111,7 +126,7 @@
 
             <!-- Footer Card: Belum punya akun -->
             <div class="mt-6 text-center pt-6 border-t border-slate-200/60 text-xs font-medium text-slate-500">
-                Belum punya akun? <a href="#" class="font-bold text-brand-600 hover:underline">Daftar di sini</a>
+                Belum punya akun? <a href="{{ route('register') }}" class="font-bold text-brand-600 hover:underline">Daftar di sini</a>
             </div>
         </div>
 

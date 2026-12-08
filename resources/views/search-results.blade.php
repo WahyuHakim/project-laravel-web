@@ -50,8 +50,9 @@
             <a href="/" class="flex items-center gap-2.5">
                 <span class="text-2xl font-black text-slate-900 tracking-tight">JalanYuk<span class="text-brand-500">.</span></span>
             </a>
-            <div class="flex items-center gap-3">
-                <a href="/" class="px-4 py-2 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 transition">Ubah Pencarian</a>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="/" class="px-3 py-2 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 transition sm:px-4">Ubah Pencarian</a>
+                <x-account-menu />
             </div>
         </div>
     </div>
@@ -62,17 +63,33 @@
         <!-- Info Ringkasan Pencarian -->
         <div class="glass-card rounded-2xl p-4 sm:p-6 mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl font-black text-slate-900">Hasil Pencarian di: <span class="text-brand-600">Bali, Indonesia</span></h1>
-                <p class="text-xs text-slate-500 font-medium mt-1">12 Okt - 13 Okt (1 malam) • 2 Tamu, 1 Kamar • Ditemukan 24 pilihan</p>
+                <h1 class="text-xl font-black text-slate-900">Hasil Pencarian di: <span class="text-brand-600">{{ $filters['location'] ?? 'Semua lokasi' }}</span></h1>
+                <p class="text-xs text-slate-500 font-medium mt-1">
+                    {{ $filters['date'] ?? 'Semua tanggal' }}
+                    @if (isset($filters['guests']))
+                        • {{ $filters['guests'] }} {{ ($filters['category'] ?? null) === 'pesawat' ? 'penumpang' : 'tamu / kapasitas' }}
+                    @endif
+                    • Ditemukan {{ $total }} pilihan
+                </p>
+                @if ($errorMessage)
+                    <p class="mt-2 text-sm font-bold text-red-600">{{ $errorMessage }}</p>
+                @endif
+                @if (session('status'))
+                    <p class="mt-2 text-sm font-bold text-amber-700" role="status">{{ session('status') }}</p>
+                @endif
             </div>
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-slate-400">Urutkan:</span>
-                <select class="glass-card px-3 py-2 rounded-xl text-xs font-bold text-slate-700 outline-none cursor-pointer">
-                    <option>Harga Termurah</option>
-                    <option>Rating Tertinggi</option>
-                    <option>Paling Populer</option>
+            <form action="{{ url('/search') }}" method="GET" class="flex items-center gap-2">
+                <input type="hidden" name="location" value="{{ $filters['location'] ?? '' }}">
+                <input type="hidden" name="date" value="{{ $filters['date'] ?? '' }}">
+                <input type="hidden" name="guests" value="{{ $filters['guests'] ?? '' }}">
+                <label for="trip-category" class="text-xs font-bold text-slate-400">Kategori:</label>
+                <select id="trip-category" name="category" onchange="this.form.submit()" class="glass-card px-3 py-2 rounded-xl text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                    <option value="">Semua kategori</option>
+                    @foreach ($services as $slug => $service)
+                        <option value="{{ $slug }}" @selected(($filters['category'] ?? '') === $slug)>{{ $service['name'] }}</option>
+                    @endforeach
                 </select>
-            </div>
+            </form>
         </div>
 
         <!-- Layout Grid: Filter di Kiri, Daftar Hasil di Kanan -->
@@ -122,65 +139,92 @@
             <!-- DAFTAR KARTU HASIL PENCARIAN -->
             <div class="lg:col-span-3 space-y-4">
                 
-                <!-- Item Hasil 1 -->
-                <div class="glass-card rounded-[2rem] p-4 sm:p-5 flex flex-col sm:flex-row gap-5 hover:shadow-lg transition">
-                    <div class="relative w-full sm:w-56 h-48 rounded-[1.5rem] overflow-hidden flex-shrink-0">
-                        <img src="https://img.cnt.traveloka.com/tvlk/apr-asset/dgXfoyh24ryQLRcGq00cIdKHRmotrWLNlvG-TxlcLxGkiDwaUSggleJNPRgIHCX6/hotel/asset/10004607-cd602b5d5dbc65d02fe83abffcca5585.jpeg?tr=q-40,c-at_max,w-540,h-960" class="w-full h-full object-cover">
-                        <span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-900 px-3 py-1 rounded-full text-[10px] font-black">Denpasar Barat</span>
-                    </div>
-                    <div class="flex-1 flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-600 uppercase">Hotel & Stay</span>
-                                <div class="flex text-amber-400 text-xs"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                            </div>
-                            <h2 class="font-black text-slate-900 text-lg mt-1">Choice Stay Hotel Denpasar</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Denpasar, Bali • Lokasi strategis dekat pusat kota</p>
-                            <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-bold">
-                                8.6/10 Luar Biasa (2.6rb ulasan)
-                            </div>
+                @forelse ($trips as $trip)
+                    @php
+                        $service = $services[$trip['category']];
+                        $location = $trip['route'] ?? ($trip['details']['location'] ?? '-');
+                        $priceUnit = match ($trip['category']) {
+                            'hotel' => '/malam',
+                            'atraksi' => '/tiket',
+                            'antar-bandara' => '/perjalanan',
+                            default => '/orang',
+                        };
+                        $schedule = $trip['departure_at']
+                            ? \Illuminate\Support\Carbon::parse($trip['departure_at'])->format('d M Y, H.i')
+                            : null;
+                    @endphp
+                    <article class="glass-card rounded-[2rem] p-4 sm:p-5 flex flex-col sm:flex-row gap-5 hover:shadow-lg transition">
+                        <div class="relative w-full sm:w-56 h-48 rounded-[1.5rem] overflow-hidden flex-shrink-0">
+                            <img src="{{ $service['images'][0] }}" alt="{{ $trip['name'] }}" loading="lazy" class="w-full h-full object-cover">
+                            <span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-900 px-3 py-1 rounded-full text-[10px] font-black">{{ $location }}</span>
                         </div>
-                        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div class="flex-1 flex flex-col justify-between">
                             <div>
-                                <span class="text-xs text-slate-400 line-through block">Rp 282.555</span>
-                                <span class="font-black text-brand-accent text-xl">Rp 259.859 <span class="text-xs font-normal text-slate-500">/mlm</span></span>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-600 uppercase">{{ $trip['category_name'] }}</span>
+                                    <span class="text-xs font-bold {{ $trip['available'] ? 'text-emerald-600' : 'text-slate-500' }}">
+                                        {{ $trip['available'] ? $trip['capacity'].' tersedia' : 'Tidak tersedia' }}
+                                    </span>
+                                </div>
+                                <h2 class="font-black text-slate-900 text-lg mt-1">{{ $trip['name'] }}</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $location }}</p>
+                                @if ($schedule)
+                                    <p class="mt-2 text-xs font-bold text-slate-600">{{ $schedule }}</p>
+                                @elseif ($trip['category'] === 'hotel')
+                                    <p class="mt-2 text-xs font-bold text-slate-600">
+                                        {{ $trip['details']['room_type'] }}
+                                        · Maks. {{ $trip['details']['guest_capacity'] }} tamu
+                                    </p>
+                                @elseif ($trip['category'] === 'atraksi')
+                                    <p class="mt-2 text-xs font-bold text-slate-600">{{ $trip['details']['operating_from'] ?? 'Jadwal fleksibel' }}</p>
+                                @endif
                             </div>
-                            <a href="{{ url('/detail') }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
-                                Pilih Kamar
-                            </a>
+                            <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <span class="font-black text-brand-accent text-xl">Rp {{ number_format((float) $trip['price'], 0, ',', '.') }}
+                                        <span class="text-xs font-normal text-slate-500">{{ $priceUnit }}</span>
+                                    </span>
+                                </div>
+                                @if ($trip['category'] === 'pesawat')
+                                    @if ($trip['available'])
+                                        <a href="{{ route('checkout', ['flight_id' => $trip['id'], 'passengers' => $filters['guests'] ?? 1]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+                                            Pesan Sekarang
+                                        </a>
+                                    @else
+                                        <span class="px-6 py-2.5 rounded-full bg-slate-200 text-slate-500 font-bold text-sm">
+                                            Kursi tidak tersedia
+                                        </span>
+                                    @endif
+                                @elseif ($trip['category'] === 'hotel' && $trip['available'])
+                                    <a href="{{ route('checkout', ['room_id' => $trip['id'], 'guests' => $filters['guests'] ?? 1]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+                                        Pilih kamar
+                                    </a>
+                                @elseif ($trip['category'] === 'hotel')
+                                    <span class="px-6 py-2.5 rounded-full bg-slate-200 text-slate-500 font-bold text-sm">
+                                        Kamar tidak tersedia
+                                    </span>
+                                @elseif ($trip['available'])
+                                    <a href="{{ route('checkout', [
+                                        'service_category' => $trip['category'],
+                                        'trip_id' => $trip['id'],
+                                        'quantity' => $filters['guests'] ?? 1,
+                                        'visit_date' => $trip['category'] === 'atraksi' ? ($filters['date'] ?? '') : null,
+                                    ]) }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+                                        Pesan Sekarang
+                                    </a>
+                                @else
+                                    <span class="px-6 py-2.5 rounded-full bg-slate-200 text-slate-500 font-bold text-sm">
+                                        Tidak tersedia
+                                    </span>
+                                @endif
+                            </div>
                         </div>
+                    </article>
+                @empty
+                    <div class="glass-card rounded-[2rem] p-8 text-center text-sm font-semibold text-slate-500">
+                        Belum ada perjalanan yang sesuai dengan pencarian.
                     </div>
-                </div>
-
-                <!-- Item Hasil 2 -->
-                <div class="glass-card rounded-[2rem] p-4 sm:p-5 flex flex-col sm:flex-row gap-5 hover:shadow-lg transition">
-                    <div class="relative w-full sm:w-56 h-48 rounded-[1.5rem] overflow-hidden flex-shrink-0">
-                        <img src="https://img.cnt.traveloka.com/tvlk/apr-asset/Ixf4aptF5N2Qdfmh4fGGYhTN274kJXuNMkUAzpL5HuD9jzSxIGG5kZNhhHY-p7nw/hotel/asset/10000126-cc968d77183bab6237a5c3b5de6332cd.png?tr=q-40,c-at_max,w-540,h-960" class="w-full h-full object-cover">
-                        <span class="absolute top-2 left-2 bg-white/90 backdrop-blur text-slate-900 px-3 py-1 rounded-full text-[10px] font-black">Kuta, Bali</span>
-                    </div>
-                    <div class="flex-1 flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-600 uppercase">Hotel & Stay</span>
-                                <div class="flex text-amber-400 text-xs"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                            </div>
-                            <h2 class="font-black text-slate-900 text-lg mt-1">Stark Boutique Hotel and Spa Bali</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Kuta, Bali • Dekat pantai dan pusat hiburan</p>
-                            <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-bold">
-                                8.2/10 Sangat Bagus (3.3rb ulasan)
-                            </div>
-                        </div>
-                        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
-                            <div>
-                                <span class="text-xs text-slate-400 line-through block">Rp 350.469</span>
-                                <span class="font-black text-brand-accent text-xl">Rp 341.559 <span class="text-xs font-normal text-slate-500">/mlm</span></span>
-                            </div>
-                            <a href="{{ url('/detail') }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
-                                Pilih Kamar
-                            </a>
-                        </div>
-                    </div>
-                </div>
+                @endforelse
 
             </div>
 

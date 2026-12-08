@@ -9,19 +9,18 @@ class KuponPromo extends Model
     protected $table = 'kupon_promo';
 
     protected $fillable = [
-        'kode_kupon',
-        'nilai_diskon',
-        'tipe_diskon',
-        'kuota'
+        'kode_promo',
+        'diskon_persen',
+        'maksimal_diskon',
+        'berlaku_hingga',
     ];
 
-    protected $casts = [
-        'nilai_diskon' => 'decimal:2',
-    ];
-
-    // Satu kupon dapat digunakan banyak pesanan
-    public function pesanan()
+    protected function casts(): array
     {
-        return $this->hasMany(Pesanan::class, 'kupon_id');
+        return [
+            'diskon_persen' => 'integer',
+            'maksimal_diskon' => 'decimal:2',
+            'berlaku_hingga' => 'date',
+        ];
     }
 }

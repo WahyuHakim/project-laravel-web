@@ -51,9 +51,12 @@
                 <a href="{{ url('/') }}" class="transition hover:text-brand-600"><i class="fa-solid fa-house mr-2"></i>Beranda</a>
                 <a href="{{ url('/pesanan') }}" class="transition hover:text-brand-600"><i class="fa-solid fa-ticket mr-2"></i>Pesanan</a>
             </div>
-            <a href="{{ url('/') }}" class="rounded-full bg-brand-50 px-4 py-2 text-sm font-extrabold text-brand-700 transition hover:bg-brand-100">
-                <i class="fa-solid fa-arrow-left mr-2"></i><span class="hidden sm:inline">Kembali ke </span>Beranda
-            </a>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="{{ url('/') }}" class="rounded-full bg-brand-50 px-3 py-2 text-sm font-extrabold text-brand-700 transition hover:bg-brand-100 sm:px-4">
+                    <i class="fa-solid fa-arrow-left sm:mr-2"></i><span class="hidden sm:inline">Kembali ke Beranda</span>
+                </a>
+                <x-account-menu />
+            </div>
         </nav>
     </header>
 
@@ -72,9 +75,13 @@
         </nav>
 
         @php
-            $minimumPrice = min(array_column($service['items'], $service['price_key']));
+            $minimumPrice = count($service['items']) > 0
+                ? min(array_column($service['items'], $service['price_key']))
+                : null;
             $totalAvailability = array_sum(array_column($service['items'], $service['availability_key']));
-            $maximumAvailability = max(array_column($service['items'], $service['availability_key']));
+            $maximumAvailability = count($service['items']) > 0
+                ? max(array_column($service['items'], $service['availability_key']))
+                : 0;
         @endphp
 
         <section class="animate-enter relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 px-6 py-9 text-white shadow-2xl shadow-brand-900/15 sm:px-10 sm:py-12">
@@ -96,11 +103,13 @@
             <div class="relative mt-9 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
                 <div class="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
                     <p class="text-xs font-bold text-white/70">Pilihan tersedia</p>
-                    <p class="mt-1 text-2xl font-black">{{ count($service['items']) }} <span class="text-sm font-bold text-white/75">contoh</span></p>
+                    <p class="mt-1 text-2xl font-black">{{ count($service['items']) }} <span class="text-sm font-bold text-white/75">pilihan</span></p>
                 </div>
                 <div class="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
                     <p class="text-xs font-bold text-white/70">Harga mulai</p>
-                    <p class="mt-1 text-2xl font-black">Rp {{ number_format($minimumPrice, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-2xl font-black">
+                        {{ $minimumPrice === null ? 'Belum tersedia' : 'Rp '.number_format($minimumPrice, 0, ',', '.') }}
+                    </p>
                 </div>
                 <div class="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
                     <p class="text-xs font-bold text-white/70">{{ $service['availability_label'] }} (total)</p>
@@ -114,28 +123,28 @@
                 <div>
                     <p class="text-xs font-black uppercase tracking-[.18em] text-brand-600">Rekomendasi JalanYuk</p>
                     <h2 class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{{ $service['section_title'] }}</h2>
-                    <p class="mt-2 text-sm text-slate-500">Contoh data untuk kerangka halaman, disusun mengikuti atribut ERD.</p>
+                    <p class="mt-2 text-sm text-slate-500">Pilihan perjalanan yang tersedia di database JalanYuk.</p>
                 </div>
-                <span class="inline-flex w-fit items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-3 py-2 text-xs font-extrabold text-orange-700">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> Data dummy
+                <span class="inline-flex w-fit items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-extrabold text-brand-700">
+                    <i class="fa-solid fa-database"></i> {{ count($service['items']) }} data
                 </span>
             </div>
 
             <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                @foreach ($service['items'] as $index => $item)
+                @forelse ($service['items'] as $index => $item)
                     @php
                         $availabilityPercent = max(15, min(100, ($item[$service['availability_key']] / max(1, $maximumAvailability)) * 100));
                     @endphp
                     <article class="glass-card animate-enter group relative flex flex-col overflow-hidden rounded-[1.75rem] p-3 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-900/10 sm:p-4" style="animation-delay: {{ $index * 100 }}ms">
                         <div class="relative mb-4 h-48 overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-brand-100 to-slate-200 sm:h-52">
-                            <img src="{{ $service['images'][$index] }}" alt="{{ $service['name'] }} - {{ $item[$service['title_key']] }}" loading="lazy" decoding="async" class="travel-photo h-full w-full object-cover transition duration-700 group-hover:scale-110">
+                            <img src="{{ $service['images'][$index % count($service['images'])] }}" alt="{{ $service['name'] }} - {{ $item[$service['title_key']] }}" loading="lazy" decoding="async" class="travel-photo h-full w-full object-cover transition duration-700 group-hover:scale-110">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-900/5 to-slate-900/10"></div>
                             <span class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-white/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-brand-800 shadow-sm backdrop-blur">
                                 <i class="fa-solid {{ $service['icon'] }}"></i>{{ $service['name'] }}
                             </span>
                             <span class="absolute bottom-3 left-3 right-3 truncate text-sm font-extrabold text-white drop-shadow">{{ $item[$service['subtitle_key']] }}</span>
                             <span class="absolute bottom-3 right-3 rounded-full border border-white/20 bg-slate-900/40 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
-                                {{ $item[$service['availability_key']] }} tersedia
+                                {{ $item['tersedia'] ? $item[$service['availability_key']].' tersedia' : 'Tidak tersedia' }}
                             </span>
                         </div>
                         <div class="relative flex items-start justify-between gap-3">
@@ -175,8 +184,41 @@
                         <div class="relative mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                             <div class="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-accent" style="width: {{ $availabilityPercent }}%"></div>
                         </div>
+                        @if ($serviceSlug === 'hotel')
+                            @if ($item['tersedia'])
+                                <a href="{{ route('checkout', ['room_id' => $item['id']]) }}" class="relative mt-5 block rounded-2xl bg-brand-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-brand-700">
+                                    Pilih kamar
+                                </a>
+                            @else
+                                <span class="relative mt-5 block rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-400">
+                                    Kamar tidak tersedia
+                                </span>
+                            @endif
+                        @elseif ($serviceSlug === 'pesawat')
+                            @if ($item['tersedia'])
+                                <a href="{{ route('checkout', ['flight_id' => $item['id'], 'passengers' => 1]) }}" class="relative mt-5 block rounded-2xl bg-brand-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-brand-700">
+                                    Pesan Sekarang
+                                </a>
+                            @else
+                                <span class="relative mt-5 block rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-400">
+                                    Kursi tidak tersedia
+                                </span>
+                            @endif
+                        @elseif ($item['tersedia'])
+                            <a href="{{ route('checkout', ['service_category' => $serviceSlug, 'trip_id' => $item['id'], 'quantity' => 1]) }}" class="relative mt-5 block rounded-2xl bg-brand-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-brand-700">
+                                Pesan Sekarang
+                            </a>
+                        @else
+                            <span class="relative mt-5 block rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-400">
+                                Tidak tersedia
+                            </span>
+                        @endif
                     </article>
-                @endforeach
+                @empty
+                    <div class="glass-card rounded-[1.75rem] p-8 text-center text-sm font-semibold text-slate-500 md:col-span-2 xl:col-span-3">
+                        Belum ada data perjalanan untuk kategori ini.
+                    </div>
+                @endforelse
             </div>
         </section>
 

@@ -29,9 +29,7 @@
                 <span class="text-2xl font-black text-slate-900 tracking-tight">JalanYuk<span class="text-brand-500">.</span></span>
             </a>
             <div class="flex items-center gap-3">
-                <a href="{{ url('/pesanan') }}" class="text-sm font-bold text-slate-600 hover:text-brand-600 transition hidden sm:block mr-4">Pesanan Saya</a>
-                <a href="{{ url('/login') }}" class="px-5 py-2.5 rounded-full text-slate-700 font-bold hover:bg-slate-100 transition text-sm">Sign In</a>
-                <a href="{{ url('/register') }}" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">Daftar</a>
+                <x-account-menu />
             </div>
         </div>
     </div>

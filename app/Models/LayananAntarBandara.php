@@ -16,16 +16,16 @@ class LayananAntarBandara extends Model
         'jenis_kendaraan',
         'waktu_penjemputan',
         'harga',
-        'kapasitas'
+        'kapasitas',
+        'tersedia',
     ];
 
-    protected $casts = [
-        'waktu_penjemputan' => 'datetime',
-        'harga' => 'decimal:2',
-    ];
-
-    public function detailPesanan()
+    protected function casts(): array
     {
-        return $this->morphMany(DetailPesanan::class, 'layanan');
+        return [
+            'waktu_penjemputan' => 'datetime',
+            'harga' => 'decimal:2',
+            'tersedia' => 'boolean',
+        ];
     }
 }

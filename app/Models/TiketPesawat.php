@@ -15,17 +15,16 @@ class TiketPesawat extends Model
         'bandara_tujuan',
         'waktu_berangkat',
         'harga',
-        'stok_kursi'
+        'stok_kursi',
+        'tersedia',
     ];
 
-    protected $casts = [
-        'waktu_berangkat' => 'datetime',
-        'harga' => 'decimal:2',
-    ];
-
-    // Relasi dengan detail pesanan
-    public function detailPesanan()
+    protected function casts(): array
     {
-        return $this->morphMany(DetailPesanan::class, 'layanan');
+        return [
+            'waktu_berangkat' => 'datetime',
+            'harga' => 'decimal:2',
+            'tersedia' => 'boolean',
+        ];
     }
 }

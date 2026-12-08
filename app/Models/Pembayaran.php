@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pembayaran extends Model
 {
@@ -12,15 +13,17 @@ class Pembayaran extends Model
         'pesanan_id',
         'metode_bayar',
         'status_bayar',
-        'webhook_response'
+        'webhook_response',
     ];
 
-    protected $casts = [
-        'webhook_response' => 'array',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'webhook_response' => 'array',
+        ];
+    }
 
-    // Pembayaran dimiliki oleh satu pesanan
-    public function pesanan()
+    public function pesanan(): BelongsTo
     {
         return $this->belongsTo(Pesanan::class, 'pesanan_id');
     }
